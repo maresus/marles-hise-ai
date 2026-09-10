@@ -552,8 +552,9 @@
     escaped = escaped.replace(/(?<!=["'])(https?:\/\/[^\s<>"')\]]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:#F7941D;text-decoration:underline;">$1</a>');
     escaped = escaped.replace(/(?<![/"'=])(www\.[a-zA-Z0-9][^\s<>"')\]]+)/g, '<a href="https://$1" target="_blank" rel="noopener" style="color:#F7941D;text-decoration:underline;">$1</a>');
     escaped = escaped.replace(/([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})/g, '<a href="mailto:$1" style="color:#F7941D;text-decoration:underline;">$1</a>');
-    escaped = escaped.replace(/\b(\+386[\s]?\d{2}[\s]?\d{3}[\s]?\d{3})\b/g, function(m) { return '<a href="tel:' + m.replace(/\s/g, '') + '" style="color:#F7941D;text-decoration:underline;">' + m + '</a>'; });
+    escaped = escaped.replace(/\b(\+386[\s]?\d{1,2}[\s]?\d{3}[\s]?\d{2,3}[\s]?\d{0,2})\b/g, function(m) { return '<a href="tel:' + m.replace(/\s/g, '') + '" style="color:#F7941D;text-decoration:underline;">' + m + '</a>'; });
     escaped = escaped.replace(/\b(0\d{2})[\s]?(\d{3})[\s]?(\d{3})\b/g, function(m, a, b, c) { return '<a href="tel:+386' + a.substring(1) + b + c + '" style="color:#F7941D;text-decoration:underline;">' + m + '</a>'; });
+    escaped = escaped.replace(/\b(0\d)[\s](\d{3})[\s](\d{2})[\s](\d{2})\b/g, function(m, a, b, c, d) { return '<a href="tel:+386' + a.substring(1) + b + c + d + '" style="color:#F7941D;text-decoration:underline;">' + m + '</a>'; });
     escaped = escaped.replace(/((?:^|\n)- [^\n]+)+/g, function(block) {
       var items = block.trim().split(/\n/).map(function(line) { return '<li>' + line.replace(/^- /, '') + '</li>'; }).join('');
       return '<ul style="margin:6px 0 6px 16px;padding:0;">' + items + '</ul>';
