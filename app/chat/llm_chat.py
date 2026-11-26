@@ -14,7 +14,7 @@ def _load_system_prompt() -> str:
     return "Si pomočnik Marles OKNA."
 
 
-def chat(message: str, history: list[dict] | None = None, client: OpenAI | None = None, model: str | None = None) -> dict:
+def chat(message: str, history: list[dict] | None = None, client: OpenAI | None = None, model: str | None = None, konf_context: str = "") -> dict:
     if model is None:
         model = _DEFAULT_MODEL
     if client is None:
@@ -30,6 +30,9 @@ def chat(message: str, history: list[dict] | None = None, client: OpenAI | None 
         f"\n\n## Trenutni datum\n"
         f"Danes je {_DAYS_SL[now.weekday()]}, {now.strftime('%-d. %-m. %Y')}."
     )
+
+    if konf_context:
+        system_prompt += f"\n\n## KONFIGURATOR (stanje)\n{konf_context}"
 
     if rag_context:
         system_prompt += f"\n\n## Kontekst iz baze znanja:\n{rag_context}"

@@ -1,6 +1,16 @@
 (function() {
   'use strict';
 
+  // Konfigurator je privzeto IZKLOPLJEN — vklopi z data-konfigurator="on" na <script> tagu
+  var _scriptTag = document.currentScript || (function() {
+    var scripts = document.getElementsByTagName('script');
+    for (var i = scripts.length - 1; i >= 0; i--) {
+      if (scripts[i].src && scripts[i].src.indexOf('widget.js') !== -1) return scripts[i];
+    }
+    return null;
+  })();
+  var KONFIGURATOR_ENABLED = _scriptTag && _scriptTag.getAttribute('data-konfigurator') === 'on';
+
   const CONFIG = {
     apiUrl: 'https://marles-hise.up.railway.app/chat',
     inquiryUrl: 'https://marles-hise.up.railway.app/chat/inquiry',
@@ -12,6 +22,7 @@
     subtitle: 'Pomočnik za montažne hiše',
     placeholder: 'Vprašajte o hišah, tehnologiji, postopku...',
     welcomeMessage: 'Pozdravljeni! Sem AI pomočnik Marles Hiše Maribor. Pomagam pri izbiri modela, tehnologiji, postopku gradnje in povpraševanju. Kako vam lahko pomagam?',
+    konfiguratorChip: 'Poišči svojo hišo',
     mobileBreakpoint: 768,
     autoOpenDelay: 3000,
     maxStoredMessages: 50
@@ -425,6 +436,39 @@
       storedMessages.forEach(function(msg) { addMessageToUI(msg.text, msg.sender, false); });
     } else {
       addMessageToUI(CONFIG.welcomeMessage, 'bot', false);
+      // Konfigurator chip — samo če je vklopljen
+      if (KONFIGURATOR_ENABLED) (function() {
+        var messages = document.getElementById('kv-widget-messages');
+        var chipWrap = document.createElement('div');
+        chipWrap.id = 'mrl-konf-chip-wrap';
+        chipWrap.style.cssText = 'padding:4px 0 8px 0;display:flex;gap:8px;flex-wrap:wrap;';
+        var chip = document.createElement('button');
+        chip.id = 'mrl-konf-chip';
+        chip.textContent = '🏠 ' + CONFIG.konfiguratorChip;
+        chip.setAttribute('style', [
+          'background:#FFF3E6', 'color:#F7941D', 'border:1.5px solid #F7941D',
+          'border-radius:20px', 'padding:8px 16px', 'font-size:13px', 'font-weight:700',
+          'cursor:pointer', 'transition:background 0.15s', 'white-space:nowrap',
+          'font-family:inherit'
+        ].join(';'));
+        chip.onmouseenter = function() { chip.style.background = '#F7941D'; chip.style.color = '#fff'; };
+        chip.onmouseleave = function() { chip.style.background = '#FFF3E6'; chip.style.color = '#F7941D'; };
+        chip.onclick = function() {
+          if (window.MarlesKonfigurator) {
+            window.MarlesKonfigurator.start();
+          } else {
+            _loadKonfiguratorScript();
+            var attempts = 0;
+            var iv = setInterval(function() {
+              attempts++;
+              if (window.MarlesKonfigurator) { clearInterval(iv); window.MarlesKonfigurator.start(); }
+              else if (attempts > 20) clearInterval(iv);
+            }, 150);
+          }
+        };
+        chipWrap.appendChild(chip);
+        messages.appendChild(chipWrap);
+      })();  // end KONFIGURATOR_ENABLED chip block
     }
 
     setTimeout(function() { if (!panelOpen) showCards(); }, CONFIG.autoOpenDelay);
@@ -569,6 +613,31 @@
     const sendBtn = document.getElementById('kv-widget-send');
     const text = input.value.trim();
     if (!text) return;
+
+    // Konfigurator intent detection — samo če je vklopljen
+    if (KONFIGURATOR_ENABLED && detectKonfiguratorIntent(text)) {
+      addMessage(text, 'user');
+      input.value = '';
+      if (window.MarlesKonfigurator) {
+        window.MarlesKonfigurator.start();
+      } else {
+        // Poizkusi naložiti in počakaj
+        _loadKonfiguratorScript();
+        addMessage('Odpiram konfigurator za iskanje vaše hiše...', 'bot');
+        var attempts = 0;
+        var checkInterval = setInterval(function() {
+          attempts++;
+          if (window.MarlesKonfigurator) {
+            clearInterval(checkInterval);
+            window.MarlesKonfigurator.start();
+          } else if (attempts > 20) {
+            clearInterval(checkInterval);
+          }
+        }, 150);
+      }
+      return;
+    }
+
     addMessage(text, 'user');
     input.value = '';
     sendBtn.disabled = true;
@@ -624,8 +693,26 @@
     }
   }
 
+  function detectKonfiguratorIntent(msg) {
+    var lower = msg.toLowerCase();
+    var phrases = ['katera hiša', 'katera hisa', 'pomagaj izbrati', 'priporoči model', 'priporoci model',
+                   'konfigurator', 'poišči', 'poisci', 'kateri model', 'za mene', 'katero hišo', 'katero hiso',
+                   'pomoč pri izbiri', 'pomoc pri izbiri', 'katera linija'];
+    return phrases.some(function(p) { return lower.indexOf(p) !== -1; });
+  }
+
+  function _loadKonfiguratorScript() {
+    if (window.MarlesKonfigurator) return;
+    if (document.getElementById('mrl-konf-script')) return;
+    var s = document.createElement('script');
+    s.id = 'mrl-konf-script';
+    s.src = CONFIG.apiUrl.replace('/chat', '') + '/static/konfigurator.js?v=1';
+    document.head.appendChild(s);
+  }
+
   function initWidget() {
     if (document.getElementById('kv-greeting-cards')) return;
+    if (KONFIGURATOR_ENABLED) _loadKonfiguratorScript();
     createWidget();
   }
 
