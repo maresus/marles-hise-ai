@@ -32,6 +32,7 @@ window.MarlesKonfigurator = (function() {
 
   // CSS styles
   var CSS = [
+    /* Mobilni overlay (pod 900px) */
     '#mrl-konf-overlay {',
     '  position: fixed; inset: 0; z-index: 10000000;',
     '  background: rgba(0,0,0,0.6);',
@@ -44,6 +45,32 @@ window.MarlesKonfigurator = (function() {
     '  overflow-y: auto; padding: 32px 28px;',
     '  box-shadow: 0 20px 60px rgba(0,0,0,0.3);',
     '  position: relative;',
+    '}',
+    /* Desktop side-panel (900px+): brez backdropa, plava levo od chat widgeta */
+    '@media (min-width: 900px) {',
+    '  #mrl-konf-overlay {',
+    '    background: transparent !important;',
+    '    inset: auto !important;',
+    '    bottom: 20px !important;',
+    '    right: 420px !important;',
+    '    width: 400px !important;',
+    '    height: auto !important;',
+    '    display: block !important;',
+    '    align-items: unset !important;',
+    '    justify-content: unset !important;',
+    '    pointer-events: none;',
+    '  }',
+    '  #mrl-konf-panel {',
+    '    max-width: 100% !important;',
+    '    width: 100% !important;',
+    '    max-height: 85vh !important;',
+    '    pointer-events: all;',
+    '    animation: mrlSlideIn 0.2s ease;',
+    '  }',
+    '}',
+    '@keyframes mrlSlideIn {',
+    '  from { opacity: 0; transform: translateY(12px); }',
+    '  to   { opacity: 1; transform: translateY(0); }',
     '}',
     '#mrl-konf-close {',
     '  position: absolute; top: 16px; right: 16px;',
@@ -160,14 +187,19 @@ window.MarlesKonfigurator = (function() {
     }
   }
 
+  function isDesktop() {
+    return window.innerWidth >= 900;
+  }
+
   function renderOverlay() {
     var el = document.getElementById('mrl-konf-overlay');
     if (!el) {
       el = document.createElement('div');
       el.id = 'mrl-konf-overlay';
       document.body.appendChild(el);
+      // Click-outside zapre samo na mobilnem (na desktopu ni backdrop-a)
       el.addEventListener('click', function(e) {
-        if (e.target === el) closeOverlay();
+        if (!isDesktop() && e.target === el) closeOverlay();
       });
       document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') closeOverlay();
@@ -182,10 +214,11 @@ window.MarlesKonfigurator = (function() {
     }
 
     attachEvents();
-    el.style.display = 'flex';
+    // Desktop: block (CSS media query pozicionira panel); Mobile: flex (centrira v overlay)
+    el.style.display = isDesktop() ? 'block' : 'flex';
 
     var firstBtn = el.querySelector('.mrl-konf-btn');
-    if (firstBtn) firstBtn.focus();
+    if (firstBtn && !isDesktop()) firstBtn.focus();
   }
 
   function renderKorakHTML(korak) {

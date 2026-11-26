@@ -706,7 +706,7 @@
     if (document.getElementById('mrl-konf-script')) return;
     var s = document.createElement('script');
     s.id = 'mrl-konf-script';
-    s.src = CONFIG.apiUrl.replace('/chat', '') + '/static/konfigurator.js?v=1';
+    s.src = CONFIG.apiUrl.replace('/chat', '') + '/static/konfigurator.js?v=3';
     document.head.appendChild(s);
   }
 
